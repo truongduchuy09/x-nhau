@@ -11,14 +11,12 @@
         header { background: #1a1a1a; padding: 16px 20px; border-bottom: 2px solid #333; }
         .header-inner { max-width: 1200px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
         h1 { color: #e50914; font-size: 1.5rem; }
-        .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-        select, input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #333; background: #262626; color: #fff; font-size: 14px; }
+        .controls { display: flex; gap: 8px; align-items: center; }
+        input, button { padding: 8px 12px; border-radius: 6px; border: 1px solid #333; background: #262626; color: #fff; font-size: 14px; }
         input { min-width: 220px; }
         button { background: #e50914; border-color: #e50914; cursor: pointer; font-weight: bold; }
         button:hover { opacity: 0.9; }
         button.secondary { background: #333; border-color: #444; }
-        .api-bar { max-width: 1200px; margin: 12px auto 0; padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 13px; color: #aaa; }
-        .api-bar input { flex: 1; min-width: 260px; font-family: monospace; }
         .container { max-width: 1200px; margin: 0 auto; padding: 20px; }
         .movies-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 20px; margin-top: 10px; }
         .movie-card { background: #1a1a1a; border-radius: 8px; overflow: hidden; transition: transform 0.2s; cursor: pointer; }
@@ -30,7 +28,6 @@
         .pagination { display: flex; justify-content: center; align-items: center; gap: 12px; margin-top: 28px; }
         .loading, .error { text-align: center; padding: 40px; font-size: 16px; grid-column: 1 / -1; }
         .error { color: #ff6b6b; }
-        /* Modal Player */
         .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.88); z-index: 999; overflow-y: auto; padding: 20px; }
         .modal.open { display: flex; justify-content: center; align-items: flex-start; }
         .modal-box { background: #181818; border: 1px solid #333; border-radius: 10px; width: 100%; max-width: 960px; padding: 18px; margin-top: 20px; }
@@ -38,9 +35,6 @@
         .modal-title { font-size: 18px; font-weight: bold; color: #fff; }
         .player-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; }
         .player-wrap video, .player-wrap iframe { width: 100%; height: 100%; border: 0; display: block; }
-        .ep-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; max-height: 180px; overflow-y: auto; }
-        .ep-btn { padding: 6px 12px; background: #2a2a2a; border: 1px solid #444; color: #fff; border-radius: 5px; font-size: 13px; cursor: pointer; }
-        .ep-btn.active { background: #e50914; border-color: #e50914; }
         .status-text { margin-top: 10px; font-size: 13px; color: #aaa; }
     </style>
 </head>
@@ -49,24 +43,11 @@
         <div class="header-inner">
             <h1>🎬 Phim Online</h1>
             <div class="controls">
-                <select id="sourceSelect">
-                    <option value="xnhau">xNhau</option>
-                    <option value="sieutamphim">Siêu Tầm Phim</option>
-                    <option value="animevietsub">AnimeVietSub</option>
-                    <option value="moochill">MooChill 4K</option>
-                    <option value="vlxx">VLXX</option>
-                </select>
                 <input type="text" id="searchInput" placeholder="Tìm phim theo từ khóa...">
                 <button id="btnSearch">Tìm</button>
             </div>
         </div>
     </header>
-
-    <div class="api-bar">
-        <span>API Server:</span>
-        <input type="text" id="apiBaseInput" placeholder="https://son-probably-status-visiting.trycloudflare.com/xnhau/api/v1/movies?page=1">
-        <button id="btnSaveApi" class="secondary">Lưu & Tải lại</button>
-    </div>
 
     <div class="container">
         <div id="moviesContainer" class="movies-grid"></div>
@@ -77,7 +58,6 @@
         </div>
     </div>
 
-    <!-- Modal Phát Phim -->
     <div id="playerModal" class="modal">
         <div class="modal-box">
             <div class="modal-header">
@@ -89,24 +69,15 @@
                 <iframe id="iframePlayer" style="display:none;" allowfullscreen allow="autoplay; fullscreen; encrypted-media; picture-in-picture" sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"></iframe>
             </div>
             <div class="status-text" id="playerStatus"></div>
-            <div class="ep-list" id="epList"></div>
         </div>
     </div>
 
     <script>
-        const DEFAULT_API = location.protocol === 'file:' || location.hostname === 'localhost'
-            ? 'http://localhost:3000'
-            : 'https://drugs-nodes-laden-commitments.trycloudflare.com';
-
-        const urlParams = new URLSearchParams(location.search);
-        let apiBase = (urlParams.get('api') || localStorage.getItem('phim_api_base') || DEFAULT_API).replace(/\/+$/, '');
-        let currentSource = localStorage.getItem('phim_source') || 'xnhau';
+        const API_BASE = 'https://son-probably-status-visiting.trycloudflare.com/xnhau/api/v1';
         let currentPage = 1;
         let currentKeyword = '';
         let hlsInstance = null;
 
-        const apiBaseInput = document.getElementById('apiBaseInput');
-        const sourceSelect = document.getElementById('sourceSelect');
         const searchInput = document.getElementById('searchInput');
         const container = document.getElementById('moviesContainer');
         const pageLabel = document.getElementById('pageLabel');
@@ -115,14 +86,10 @@
         const videoPlayer = document.getElementById('videoPlayer');
         const iframePlayer = document.getElementById('iframePlayer');
         const playerStatus = document.getElementById('playerStatus');
-        const epList = document.getElementById('epList');
-
-        apiBaseInput.value = apiBase;
-        sourceSelect.value = currentSource;
 
         function normalizeMediaUrl(u) {
             if (!u) return u;
-            if (location.protocol === 'https:' && u.startsWith('http://') && u.includes('trycloudflare.com')) {
+            if (u.startsWith('http://') && u.includes('trycloudflare.com')) {
                 return u.replace('http://', 'https://');
             }
             return u;
@@ -135,8 +102,8 @@
 
             try {
                 const endpoint = currentKeyword
-                    ? `${apiBase}/${currentSource}/api/v1/search?q=${encodeURIComponent(currentKeyword)}`
-                    : `${apiBase}/${currentSource}/api/v1/movies?page=${currentPage}`;
+                    ? `${API_BASE}/search?q=${encodeURIComponent(currentKeyword)}`
+                    : `${API_BASE}/movies?page=${currentPage}`;
 
                 const response = await fetch(endpoint);
                 if (!response.ok) throw new Error('Lỗi kết nối API (' + response.status + ')');
@@ -145,7 +112,7 @@
                 const movies = json.data?.items || json.items || (Array.isArray(json.data) ? json.data : []);
                 displayMovies(movies);
             } catch (error) {
-                container.innerHTML = `<div class="error">❌ Không kết nối được API (${escapeHtml(apiBase)}): ${escapeHtml(error.message)}<br><small style="color:#aaa;">Hãy kiểm tra lại server Node.js / Cloudflare Tunnel đã bật chưa và cập nhật link API phía trên.</small></div>`;
+                container.innerHTML = `<div class="error">❌ Lỗi: ${escapeHtml(error.message)}</div>`;
             }
         }
 
@@ -186,7 +153,7 @@
         function playStream(rawUrl) {
             const url = normalizeMediaUrl(rawUrl);
             if (!url) {
-                playerStatus.textContent = '❌ Không tìm thấy luồng phát cho tập này.';
+                playerStatus.textContent = '❌ Không tìm thấy luồng phát cho video này.';
                 return;
             }
             stopPlayers();
@@ -195,13 +162,13 @@
             if (lower.includes('.m3u8') || lower.includes('.vl')) {
                 videoPlayer.style.display = 'block';
                 iframePlayer.style.display = 'none';
-                playerStatus.textContent = 'Đang phát HLS...';
+                playerStatus.textContent = 'Đang nạp video...';
                 if (Hls.isSupported()) {
                     hlsInstance = new Hls({ maxBufferLength: 60, maxMaxBufferLength: 180 });
                     hlsInstance.loadSource(url);
                     hlsInstance.attachMedia(videoPlayer);
                     hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-                        playerStatus.textContent = '▶ Đang phát video HLS';
+                        playerStatus.textContent = '▶ Đang phát video';
                         videoPlayer.play().catch(() => {});
                     });
                 } else {
@@ -212,84 +179,67 @@
                 videoPlayer.style.display = 'block';
                 iframePlayer.style.display = 'none';
                 videoPlayer.src = url;
-                playerStatus.textContent = '▶ Đang phát video MP4';
+                playerStatus.textContent = '▶ Đang phát video';
                 videoPlayer.play().catch(() => {});
             } else {
                 videoPlayer.style.display = 'none';
                 iframePlayer.style.display = 'block';
                 iframePlayer.src = url;
-                playerStatus.textContent = '▶ Đang phát qua Embed Player (đã bật Sandbox chặn popup)';
+                playerStatus.textContent = '▶ Đang phát qua Embed Player';
             }
         }
 
         async function openMovie(slug, title) {
             playerModal.classList.add('open');
             modalTitle.textContent = title;
-            playerStatus.textContent = 'Đang lấy thông tin tập phim...';
-            epList.innerHTML = '';
+            playerStatus.textContent = 'Đang lấy luồng phát...';
             stopPlayers();
 
             try {
-                const res = await fetch(`${apiBase}/${currentSource}/api/v1/movie/${encodeURIComponent(slug)}`);
+                const res = await fetch(`${API_BASE}/movie/${encodeURIComponent(slug)}`);
                 const json = await res.json();
                 if (!json.status || !json.data) throw new Error(json.message || 'Không tải được chi tiết phim');
 
-                const episodes = json.data.servers?.[0]?.episodes || [];
-                if (episodes.length === 0) {
-                    playerStatus.textContent = 'Chưa có tập phim nào.';
+                const ep = json.data.servers?.[0]?.episodes?.[0];
+                if (!ep) {
+                    playerStatus.textContent = 'Không tìm thấy video.';
                     return;
                 }
 
-                episodes.forEach((ep, idx) => {
-                    const btn = document.createElement('button');
-                    btn.className = 'ep-btn' + (idx === 0 ? ' active' : '');
-                    btn.textContent = ep.name || `Tập ${idx + 1}`;
-                    btn.onclick = async () => {
-                        epList.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
-                        btn.classList.add('active');
-                        let streamUrl = ep.proxy_m3u8 || ep.link_m3u8 || ep.clean_embed || ep.player_url || ep.link_embed;
-                        if (!streamUrl && ep.watch_url) {
-                            playerStatus.textContent = `Đang giải mã ${btn.textContent}...`;
-                            const r2 = await fetch(`${apiBase}/${currentSource}/api/v1/resolve-episode?url=${encodeURIComponent(ep.watch_url)}`);
-                            const j2 = await r2.json();
-                            if (j2.status && j2.data) {
-                                streamUrl = j2.data.proxy_m3u8 || j2.data.link_m3u8 || j2.data.clean_embed || j2.data.player_url || j2.data.link_embed;
-                            }
-                        }
-                        playStream(streamUrl);
-                    };
-                    epList.appendChild(btn);
-                });
-
-                const first = episodes[0];
-                const firstUrl = first.proxy_m3u8 || first.link_m3u8 || first.clean_embed || first.player_url || first.link_embed;
-                if (firstUrl) playStream(firstUrl);
-                else epList.querySelector('.ep-btn')?.click();
+                let streamUrl = ep.proxy_m3u8 || ep.link_m3u8 || ep.clean_embed || ep.player_url || ep.link_embed;
+                if (!streamUrl && ep.watch_url) {
+                    const r2 = await fetch(`${API_BASE}/resolve-episode?url=${encodeURIComponent(ep.watch_url)}`);
+                    const j2 = await r2.json();
+                    if (j2.status && j2.data) {
+                        streamUrl = j2.data.proxy_m3u8 || j2.data.link_m3u8 || j2.data.clean_embed || j2.data.player_url || j2.data.link_embed;
+                    }
+                }
+                playStream(streamUrl);
             } catch (err) {
                 playerStatus.textContent = '❌ Lỗi: ' + err.message;
             }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
         }
 
         document.getElementById('btnCloseModal').onclick = () => {
             stopPlayers();
             playerModal.classList.remove('open');
         };
-        document.getElementById('btnSaveApi').onclick = () => {
-            apiBase = apiBaseInput.value.trim().replace(/\/+$/, '');
-            localStorage.setItem('phim_api_base', apiBase);
-            loadMovies(1);
-        };
-        sourceSelect.onchange = () => {
-            currentSource = sourceSelect.value;
-            localStorage.setItem('phim_source', currentSource);
-            currentKeyword = '';
-            searchInput.value = '';
-            loadMovies(1);
-        };
         document.getElementById('btnSearch').onclick = () => {
             currentKeyword = searchInput.value.trim();
             loadMovies(1);
         };
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                currentKeyword = searchInput.value.trim();
+                loadMovies(1);
+            }
+        });
         document.getElementById('btnPrev').onclick = () => {
             if (!currentKeyword && currentPage > 1) loadMovies(currentPage - 1);
         };
