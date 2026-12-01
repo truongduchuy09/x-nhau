@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phim Online</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: #0f0f0f;
+            color: #fff;
+        }
+        
+        header {
+            background: #1a1a1a;
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid #333;
+        }
+        
+        h1 {
+            color: #e50914;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        .movies-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .movie-card {
+            background: #1a1a1a;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        
+        .movie-card:hover {
+            transform: scale(1.05);
+        }
+        
+        .movie-poster {
+            width: 100%;
+            height: 350px;
+            object-fit: cover;
+        }
+        
+        .movie-info {
+            padding: 15px;
+        }
+        
+        .movie-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .movie-meta {
+            font-size: 13px;
+            color: #aaa;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            font-size: 18px;
+        }
+        
+        .error {
+            text-align: center;
+            padding: 40px;
+            color: #e50914;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>🎬 Phim Online</h1>
+    </header>
+    
+    <div class="container">
+        <div id="moviesContainer" class="movies-grid"></div>
+    </div>
+
+    <script>
+        const API_URL = 'https://drugs-nodes-laden-commitments.trycloudflare.com/xnhau/api/v1/movies?page=1';
+        const container = document.getElementById('moviesContainer');
+
+        async function loadMovies() {
+            try {
+                container.innerHTML = '<div class="loading">Đang tải phim...</div>';
+                
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Lỗi kết nối API (' + response.status + ')');
+                
+                const json = await response.json();
+                const movies = json.data?.items || json.items || (Array.isArray(json.data) ? json.data : []);
+                displayMovies(movies);
+            } catch (error) {
+                container.innerHTML = `<div class="error">❌ Lỗi: ${error.message}</div>`;
+            }
+        }
+
+        function displayMovies(movies) {
+            if (!movies || movies.length === 0) {
+                container.innerHTML = '<div class="error">Không có phim nào</div>';
+                return;
+            }
+
+            container.innerHTML = movies.map(movie => `
+                <div class="movie-card" onclick="alert('${escapeHtml(movie.title || 'Unknown')}')">
+                    <img 
+                        src="${movie.poster || movie.thumbnail || 'https://via.placeholder.com/250x350?text=No+Image'}" 
+                        alt="${escapeHtml(movie.title || 'Movie')}"
+                        class="movie-poster"
+                        onerror="this.src='https://via.placeholder.com/250x350?text=Error'"
+                    >
+                    <div class="movie-info">
+                        <div class="movie-title">${escapeHtml(movie.title || 'Untitled')}</div>
+                        <div class="movie-meta">
+                            ${movie.year ? `📅 ${movie.year}` : ''}
+                            ${movie.rating ? ` | ⭐ ${movie.rating}` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        loadMovies();
+    </script>
+</body>
+</html>
